@@ -35,6 +35,13 @@ CELL_TEMPLATE = {
     "output_directions" : [],
     } 
 
+
+TABLE_TEMPLATE = {
+    "Hidden"  : False,
+    "Element" : None,
+}
+
+
 VALID_STATUSES = [
     'empty',
     'occupied',
@@ -187,9 +194,55 @@ class Naive_Splitter(Machine):
 
     def print_logic(self):
         return f"splits list into 2"
-    
-    def update_mode(self):
-        raise ValueError("only default mode supported")
+
+
+class Naive_Tri_Splitter(Machine):
+    def __init__(self, title_private, config, title_public='!(deflt splitter)!', loud_debug=False):
+        super().__init__(title_private, config, title_public, loud_debug)
+        self.output_channels = {"main" : [], "aux_1" : [], "aux_2" : []}
+   
+    def run(self):
+        temp = self.input_buffer
+        length = len(temp)
+        if length % 3 == 2:
+            extra = temp[0]
+            temp = temp.copy()
+            temp.append(extra)
+            length += 1
+        elif length % 3 == 1:
+            temp = temp[1:].copy()
+            length -= 1
+
+        third_len = length // 3
+        main_output   = temp[:third_len]
+        aux_1_output  = temp[third_len:(2*third_len)]
+        aux_2_output  = temp[2*third_len:]
+
+        self.output_channels['main'] = main_output.copy()
+        self.output_channels['aux_1']  = aux_1_output.copy()
+        self.output_channels['aux_2']  = aux_2_output.copy()
+
+
+    def print_logic(self):
+        return f"splits list into 3"
+
+
+class Element:
+    def __init__(self, title, symbol, atomic_weight):
+        self.title          = title
+        self.symbol         = symbol
+        self.atomic_weight  = atomic_weight
+
+
+class Table:
+    def __init__(self, rows, cols):
+        if type(rows) is not int or type(cols) is not int:
+            raise TypeError("rows and cols must be integers")
+        if rows <= 0 or cols <= 0:
+            raise ValueError("rows and cols must be positive")
+        self.rows  = rows
+        self.cols  = cols
+        self.grid  = [[copy.deepcopy(TABLE_TEMPLATE) for _ in range(cols)] for _ in range(rows)]
 
 
 class Map:
@@ -285,6 +338,13 @@ class Map:
         cell['obj']               = None
         cell['output_directions'] = []
 
+    def reset_input_buffers(self):
+        for row, col, cell in self.iter_cells():
+            obj = cell["obj"]
+            if obj is None or is_input_stream(obj):
+                continue
+            obj.input_buffer = []
+
     def connect_and_run_at_coordinates(self, start_coord, start_channel, dest_coord):
         if type(start_coord) != list or type(dest_coord) != list or not start_coord or not dest_coord:
             raise KeyError("invalid coordinates")
@@ -365,6 +425,28 @@ class Map:
                 except ValueError:
                     pass
             
+class Simple_Adder(Machine):
+    def __init__(self, operand, title_private, config, title_public='!(deflt adder)!', loud_debug=False):
+        super().__init__(title_private, config, title_public, loud_debug)
+        self.operand = operand
+        self.output_channels = {"main" : []}
+        if not isinstance(self.operand, int): raise ValueError("adder operand must be integer")
+    
+    def print_logic(self):
+        return f"+ ({self.operand})"
+
+    def run(self):
+        temp = np.array(self.input_buffer)
+        result = np.add(temp, self.operand)
+        self.output_channels["main"] = result.tolist()
+    
+    def update_operand(self, new_operand):
+        if new_operand not in range(MIN_ADDER_OPERAND, MAX_ADDER_OPERAND) or isinstance(new_operand, bool): raise ValueError("Improper operand")
+        self.operand = new_operand
+
+    def modify_object(self, num):
+        self.update_operand(num)
+
 
 def is_evaluator(obj) -> bool:
     if isinstance(obj, Evaluator):

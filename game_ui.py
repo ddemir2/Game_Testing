@@ -178,7 +178,7 @@ class GUI:
         obj = cell["obj"]
         title_private = getattr(obj, "title_private", "Unknown")
         logic = obj.print_logic() if hasattr(obj, "print_logic") else ""
-        inputs = obj.input_buffer.get("main", []) if hasattr(obj, "input_buffer") else []
+        inputs = obj.input_buffer if hasattr(obj, "input_buffer") else []
         outputs = obj.output_channels.get("main", []) if hasattr(obj, "output_channels") else []
         directions = cell.get("output_directions", [])
 
@@ -259,7 +259,7 @@ class GUI:
         obj = cell["obj"]
         title_private = getattr(obj, "title_private", "Unknown")
         logic = obj.print_logic() if hasattr(obj, "print_logic") else ""
-        inputs = obj.input_buffer.get("main", []) if hasattr(obj, "input_buffer") else []
+        inputs = obj.input_buffer if hasattr(obj, "input_buffer") else []
         outputs = obj.output_channels.get("main", []) if hasattr(obj, "output_channels") else []
         directions = cell.get("output_directions", [])
         text = f"Cell ({row},{col}): {title_private} | logic={logic} | in={inputs} | out={outputs} | dirs={directions}"
@@ -306,7 +306,11 @@ class GUI:
 
     def run_route(self):
         try:
-            self.game_map.run_simple_route()
+            start_coordinates = self.game_map.search_grid(gu.is_input_stream)
+            if len(start_coordinates) != 1:
+                raise ValueError("improper number of input streams")
+            self.game_map.reset_input_buffers()
+            self.game_map.run_complex_route(start_coordinates)
             self.refresh_board()
             self.status_var.set("Route run completed")
         except Exception as exc:
