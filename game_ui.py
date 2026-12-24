@@ -116,6 +116,7 @@ class GUI:
                 box.rowconfigure(0, weight=1)
                 box.columnconfigure(0, weight=1)
 
+                arrow_labels = []
                 if cell["status"] == "empty":
                     label = ctk.CTkLabel(box, text="", text_color="white")
                     label.grid(row=0, column=0, sticky="nsew")
@@ -129,7 +130,6 @@ class GUI:
                     self._bind_cell_events(label, row, col)
 
                     directions = cell.get("output_directions", [])
-                    arrow_labels = []
                     for direction in directions:
                         anchor_info = ARROW_ANCHORS.get(tuple(direction))
                         if anchor_info is None:
@@ -307,7 +307,7 @@ class GUI:
     def run_route(self):
         try:
             start_coordinates = self.game_map.search_grid(gu.is_input_stream)
-            if len(start_coordinates) != 1:
+            if len(start_coordinates) < 1:
                 raise ValueError("improper number of input streams")
             self.game_map.reset_input_buffers()
             self.game_map.run_complex_route(start_coordinates)
